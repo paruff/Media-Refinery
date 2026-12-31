@@ -13,7 +13,7 @@ Audit date 2026-11-03, against `main` at `0f9f39d`. Last tag is `v0.3.0-rc.2`; `
 
 | # | Finding | Severity | Action |
 |---|---------|----------|--------|
-| 1 | Weekly **Security** workflow is red on `main` (2 Nov): gitleaks flags a commented-out `apiKey :=` line in `.github/copilot-instructions.md` (Go-era leftover), found in full history | Blocker for a clean release | Delete the file (or add a path allowlist in `.gitleaks.toml`) and re-run. Confirm it is a false positive first |
+| 1 | Weekly **Security** workflow is red on `main` (2 Nov, still on 28 Dec): gitleaks flags a commented-out example `apiKey :=` line in `.github/copilot-instructions.md` (Go-era leftover). Deleting the file did not clear it, because the scan reads full history | Blocker for a clean release | False positive (a placeholder under a `WRONG:` example), ignored by fingerprint in `.gitleaksignore`. Check with a manual `Security` run that `Secret scan (full history)` passes. The workflow's dependency job also fails as of 28 Dec (pip-audit: `pillow` 13.0.0, CVE-2026-137940), which this entry does not cover |
 | 2 | **#189**: the PLAN backstop reports a `media_item_id` UNIQUE violation as `plan_conflict` (wrong label, hides a re-plan bug) | Medium, the only open bug | Fix before tag; small, has a suggested design in the issue |
 | 3 | Only music has been trialled on real data. Movies, TV, audiobooks and ebooks are "beta" on generated corpora and contract fixtures alone | Release-note risk | Either run one real-data trial per type, or ship the tag as `-rc` for those types and say so in the notes |
 | 4 | Version drift: `pyproject.toml` says `0.3.0-rc.2`; README badge, `requires-python >=3.14` and the Dockerfile are all 3.14, while plan.md G0 and #96 say 3.12 | Low | Decide 3.14 is intended (the `except A, B:` syntax in `smart_mode.py` needs it), then record it in plan.md and close that #96 item |
@@ -70,7 +70,7 @@ Corrections to the first draft: the `# noqa` count in `app/` is 5, not 176; `_pr
 
 ## Status after the cleanup branch (`chore/release-cleanup-v0.3.0`)
 
-Done: findings 1 (stale file removed), 2 (#189), 4 (3.14 recorded in plan.md), 6 (`PLEX_SECTIONS`), 9 (`sample_media/`). Finding 5 needed no work: `spec.md` R-UI was already amended in #166 (path pair, source codecs and planned actions; per-tag and artwork diffs out of scope) and the Review view implements exactly that. `DESIGN.md` is the UI spec: spec R-UI links it and pre-commit lints it.
+Done: findings 1 (stale file removed; the hit left in history is ignored in `.gitleaksignore`), 2 (#189), 4 (3.14 recorded in plan.md), 6 (`PLEX_SECTIONS`), 9 (`sample_media/`). Finding 5 needed no work: `spec.md` R-UI was already amended in #166 (path pair, source codecs and planned actions; per-tag and artwork diffs out of scope) and the Review view implements exactly that. `DESIGN.md` is the UI spec: spec R-UI links it and pre-commit lints it.
 
 Music Assistant 2.10.4 at `DS920plus.local:8095` is reachable and `music/sync` is in its command list (Bearer auth, scope `library.write` or higher). The end-to-end call is blocked on an API token in `.env` (`MUSIC_ASSISTANT_TOKEN` is empty).
 

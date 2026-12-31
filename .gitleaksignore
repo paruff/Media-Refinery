@@ -1,0 +1,4 @@
+# gitleaks false positives, by fingerprint (see docs/DEVELOPMENT.md). Verified ones only.
+# Placeholder under a "WRONG:" example in a Go-era instructions file. The file is gone,
+# but the full-history scan still reads the commit that added it.
+aa7a395c8c0227dc636b6dd4d3d75f6c69308bb6:.github/copilot-instructions.md:generic-api-key:928
