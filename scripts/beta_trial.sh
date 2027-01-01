@@ -1,18 +1,25 @@
 #!/bin/sh
-# B7 beta gate: run doctor, plan, approve, run and verify on a COPY of a real music library
-# inside the image and print the numbers the trial report (docs/BETA_TRIAL.md) needs.
+# B7 beta gate: run doctor, plan, approve, run and verify on a COPY of a real library of one
+# media type inside the image and print the numbers the trial report (docs/BETA_TRIAL.md) needs.
 # Host needs only Docker. The library COPY is mounted writable (sources are archived from it); outputs go to a scratch dir.
-# Usage: scripts/beta_trial.sh /path/to/library-copy [image]   (default media-refinery:ci)
+# Usage: scripts/beta_trial.sh /path/to/library-copy [image] [type]
+#   image: default media-refinery:ci
+#   type:  music (default), audiobook, movie, series or ebook
 set -eu
-LIB=${1:?usage: beta_trial.sh <library-copy> [image]}
+LIB=${1:?usage: beta_trial.sh <library-copy> [image] [type]}
 IMAGE=${2:-media-refinery:ci}
+TYPE=${3:-music}
+case $TYPE in
+  music | audiobook | movie | series | ebook) ;;
+  *) echo "unknown media type: $TYPE (music, audiobook, movie, series or ebook)" >&2; exit 2 ;;
+esac
 [ -d "$LIB" ] || { echo "not a directory: $LIB" >&2; exit 2; }
 LIB=$(cd "$LIB" && pwd)
 ROOT=$(mktemp -d "$HOME/.mrtrial.XXXXXX")  # under $HOME so Docker Desktop/colima can share it
 for d in output work archive quarantine data; do mkdir -p "$ROOT/$d"; done
 chmod 777 "$ROOT"/*
 run() { # refinery sub-command and args
-  docker run --rm --user root -e ENABLED_TYPES='["music"]' -e DATABASE_URL=sqlite+aiosqlite:////data/trial.sqlite \
+  docker run --rm --user root -e ENABLED_TYPES="[\"$TYPE\"]" -e DATABASE_URL=sqlite+aiosqlite:////data/trial.sqlite \
     -v "$LIB":/input -v "$ROOT/output":/output -v "$ROOT/work":/work -v "$ROOT/archive":/archive \
     -v "$ROOT/quarantine":/quarantine -v "$ROOT/data":/data "$IMAGE" refinery "$@"
 }

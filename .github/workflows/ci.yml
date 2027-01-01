@@ -68,7 +68,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: ${{ env.UV_VERSION }}
           python-version: ${{ env.PYTHON_VERSION }}
@@ -177,6 +177,18 @@ jobs:
           cache-to: type=gha,scope=image,mode=max
       - name: Compose smoke on that image
         run: scripts/smoke.sh media-refinery:ci
+      # #198: the real-library trial script, on a generated movie (not a trial on real data)
+      - name: Trial script publishes and verifies a generated movie
+        run: |
+          set -o pipefail
+          lib="$RUNNER_TEMP/trial-lib"
+          mkdir "$lib" && chmod 777 "$lib"
+          docker run --rm --user root -v "$lib:/fixture" media-refinery:ci ffmpeg -loglevel error \
+            -f lavfi -i testsrc=d=2:s=320x240:r=24 -f lavfi -i sine=d=2 \
+            -c:v libx264 -c:a aac -shortest "/fixture/Trial Movie (2020).mkv"
+          scripts/beta_trial.sh "$lib" media-refinery:ci movie | tee "$RUNNER_TEMP/trial.log"
+          grep -q '"ok": true' "$RUNNER_TEMP/trial.log"
+          grep -qx 'quarantined:  0' "$RUNNER_TEMP/trial.log"
 
   gate:
     name: CI gate
