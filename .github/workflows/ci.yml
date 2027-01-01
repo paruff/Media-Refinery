@@ -74,6 +74,9 @@ jobs:
           python-version: ${{ env.PYTHON_VERSION }}
           enable-cache: true
           cache-dependency-glob: "requirements*.txt"
+      # Keeps the committed pins: new releases upstream do not turn this red.
+      - name: Requirements locks match the .in files
+        run: make deps-check
       - name: System tools (ffmpeg, chromaprint, flac, calibre, epubcheck)
         run: |
           sudo apt-get update
