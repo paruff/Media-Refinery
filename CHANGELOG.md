@@ -3,6 +3,7 @@
 All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
+- Movies and audiobooks trialled on copies of a real library (`docs/BETA_TRIAL.md`, #198); bugs found are #242 to #246. TV and ebooks have not been trialled on a real library. `scripts/beta_trial.sh` now counts the input before the run and still prints its summary when `verify` fails
 - Music Assistant rescan confirmed by hand against a real 2.10.4 server (#203)
 - Image and subtitle-only files are quarantined as `no_media` at scan and left where they are, instead of being planned as movies; log handlers no longer stack (#108)
 - Web UI: the Queue can be paused, the `j`/`k` shortcuts can be switched off, and UI pages accept a bearer header and reject a wrong one (#103)

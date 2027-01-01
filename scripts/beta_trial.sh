@@ -24,16 +24,23 @@ run() { # refinery sub-command and args
     -v "$ROOT/quarantine":/quarantine -v "$ROOT/data":/data "$IMAGE" refinery "$@"
 }
 now() { date +%s; }
+# count the input now: the run moves published sources into the archive
+files=$(find "$LIB" -type f | wc -l | tr -d ' ')
+kib=$(du -sk "$LIB" | cut -f1)
 echo "## input"; find "$LIB" -type f | sed 's/.*\.//' | sort | uniq -c | sort -rn
 echo "## doctor"; run doctor
 echo "## plan"; run plan /input
 echo "## approve"; run approve /input
 t0=$(now); echo "## run"; run run /input; t1=$(now)
-echo "## verify"; run verify /output
+# a failed verify is a trial result: still print the numbers, then exit non-zero
+verify=ok
+echo "## verify"; run verify /output || verify=FAILED
 echo "## summary"
 echo "run seconds: $((t1 - t0))"
-echo "input files:  $(find "$LIB" -type f | wc -l)  bytes: $(du -sk "$LIB" | cut -f1) KiB"
+echo "verify: $verify"
+echo "input files:  $files  bytes: $kib KiB"
 echo "output files: $(find "$ROOT/output" -type f | wc -l)"
 echo "quarantined:  $(find "$ROOT/quarantine" -type f | wc -l)"
 find "$ROOT/quarantine" -mindepth 1 -maxdepth 2 -type d | sed "s|$ROOT/||"
 echo "scratch (root-owned; inspect, then: docker run --rm --user root -v $ROOT:/r $IMAGE rm -rf /r/*): $ROOT"
+[ "$verify" = ok ]

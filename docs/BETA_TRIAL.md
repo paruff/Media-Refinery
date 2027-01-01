@@ -70,3 +70,62 @@ stopped before publishing because it would have needed about 24 GB of free disk;
 - One artist only; no untagged, multi-disc or lossy-heavy material, and no AcoustID identification.
 - Single worker; throughput numbers are for CPU-bound plan/verify on a laptop VM.
 - No open data-loss bugs found: every source file is accounted for after the run.
+
+# Beta trial: movies and audiobooks (#198, 2027-01-01)
+
+Copies of a small slice of a real NAS library, checked against the NAS by SHA-256 after copying.
+`scripts/beta_trial.sh <copy> media-refinery:ci audiobook|movie`, image built from `main`, one worker
+on an 8-CPU laptop VM, no `TMDB_API_KEY`.
+
+**No original was lost or changed.** After both runs every copied file was found, with an unchanged
+checksum, in the input, archive or quarantine folder.
+
+| | Audiobooks | Movies |
+| --- | --- | --- |
+| Input | 4 books, 96 files, 658 MiB | 3 films, 6 files, 2.3 GiB |
+| Published | 3 M4B, 501 MiB | 3 MKV, 1.9 GiB (one of them is not a film, #243) |
+| Quarantined (moved) | 0 | 1 (`healthcheck_failed`) |
+| Parked in place (`no_media`) | 0 | 1 subtitle file |
+| Left in input | 36 files: one whole book (#244), a CUE file, `.DS_Store` | 2 files: subtitle, image |
+| Archived | 60 | 3 |
+| `verify` | passed | failed on 1 of 3 (#245) |
+| `run` time | 356 s | about 18 min (from file and database timestamps) |
+
+## Audiobooks
+
+- A single-M4B book with a CUE file and a lone M4B at the top level were copied and tagged into
+  `Author/...` folders.
+- A 58-part, four-disc MP3 book was merged into one M4B: 15,088 s in and 15,088 s out.
+- A 33-part book was **not processed**: a PDF booklet in its folder, of a disabled type, blocked it
+  with no message (#244). Planning the folder without the PDF produced one merge plan.
+
+## Movies
+
+- WMV to H.264: published (664 MiB to 756 MiB). The publish check passed; `verify` then reported
+  `decode errors` for one timestamp warning (#245). A separate full decode exited 0.
+- H.264 MP4 remux: published and verified.
+- The other H.264 MP4 was correctly quarantined: a full decode of the source prints thousands of
+  errors. The copy matched the NAS byte for byte, so the NAS file is damaged.
+- A notes `.txt` was transcoded and published as a movie (#243).
+- The VMAF gate did not run: the image's ffmpeg has no `libvmaf` (#242).
+
+## Bugs
+
+| Issue | Bug |
+| --- | --- |
+| #242 | VMAF gate never runs |
+| #243 | Text file published as a movie |
+| #244 | A file of a disabled type silently blocks its folder |
+| #245 | `verify` stricter than the publish check |
+| #246 | Sidecar subtitle and CUE handling, disc-1 book title, no review without TMDB |
+
+The script also had two faults, fixed with this report: it counted the input after the run had
+archived it, and a failed `verify` ended it before the summary. The counts above come from the
+checksum lists, not from the script.
+
+## Gaps
+
+- Seven titles in all; no hi-res, HDR or multi-audio film, and no gapped or mixed-format book.
+- TMDB identification was not exercised.
+- **TV and ebooks have not been trialled on a real library.**
+- No open data-loss bug found.
