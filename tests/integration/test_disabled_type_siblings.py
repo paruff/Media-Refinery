@@ -29,7 +29,13 @@ async def test_a_disabled_type_in_the_folder_does_not_block_planning(
     unit = cfg.input_dir / folder
     unit.mkdir(parents=True)
     for n in (1, 2):
-        make_mp3(unit / f"0{n}.mp3", freq=300 * n, artist="An Artist", album="An Album", track=str(n))
+        make_mp3(
+            unit / f"0{n}.mp3",
+            freq=300 * n,
+            artist="An Artist",
+            album="An Album",
+            track=str(n),
+        )
     booklet = unit / "booklet.pdf"
     booklet.write_bytes(b"%PDF-1.4 booklet")
     engine, factory = await make_session_factory(tmp_path)
