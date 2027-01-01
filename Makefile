@@ -11,7 +11,7 @@ test-report: check-venv
 
 # Python-centric Makefile for Media-Refinery
 
-.PHONY: contract-test contract-servers ui-test docker-test compose-check venv hooks hooks-update deps-lock precom test unit integration features run lint fmt type-check coverage clean container container-build container-up container-down help check-venv
+.PHONY: contract-test contract-servers ui-test docker-test compose-check venv hooks hooks-update deps-lock deps-check precom test unit integration features run lint fmt type-check coverage clean container container-build container-up container-down help check-venv
 
 VENV?=.venv
 PYTHON?=$(VENV)/bin/python
@@ -97,6 +97,8 @@ container-down:
 help:
 	@echo "Media-Refinery Python Makefile targets:"
 	@echo "  precom         Lint, format, type-check (all pre-commit checks)"
+	@echo "  deps-lock      Re-lock requirements*.txt (upgrades runtime pins)"
+	@echo "  deps-check     Fail if requirements*.txt drift from the .in files"
 	@echo "  test           Run all tests (unit, integration, features)"
 	@echo "  unit           Run unit tests only"
 	@echo "  integration    Run integration tests only"
@@ -138,10 +140,27 @@ hooks: ## one-time: install git hooks (pre-commit, commit-msg, pre-push)
 hooks-update: ## bump every hook to the latest release, frozen to commit SHAs
 	pre-commit autoupdate --freeze
 
+# Shared by deps-lock and deps-check so both compile the same way.
+LOCK_FLAGS=--python-version 3.14 --python-platform x86_64-manylinux_2_28 --generate-hashes --no-header --no-strip-extras
+# deps-check empties this, so the committed pins are kept.
+UPGRADE?=--upgrade
+
 deps-lock: ## re-lock all requirements*.txt (hash-verified)
-	uv pip compile requirements.in --upgrade --python-version 3.14 --python-platform x86_64-manylinux_2_28 --generate-hashes --no-header -o requirements.txt
-	uv pip compile requirements-dev.in -c requirements.txt --python-version 3.14 --python-platform x86_64-manylinux_2_28 --generate-hashes --no-header -o requirements-dev.txt
-	uv pip compile requirements-hooks.in --python-version 3.14 --python-platform x86_64-manylinux_2_28 --generate-hashes --no-header -o requirements-hooks.txt
+	uv pip compile requirements.in $(UPGRADE) $(LOCK_FLAGS) -o requirements.txt
+	uv pip compile requirements-dev.in -c requirements.txt $(LOCK_FLAGS) -o requirements-dev.txt
+	uv pip compile requirements-hooks.in $(LOCK_FLAGS) -o requirements-hooks.txt
+
+# Compiles a scratch copy (left in the system temp folder); the working tree is not changed.
+deps-check: ## fail if requirements*.txt drift from the .in files (keeps pins)
+	@tmp=$$(mktemp -d) || exit 1; \
+	cp requirements*.in requirements*.txt "$$tmp"/ || exit 1; \
+	$(MAKE) --no-print-directory -C "$$tmp" -f "$(CURDIR)/Makefile" deps-lock UPGRADE= >/dev/null || exit 1; \
+	rc=0; for f in requirements*.txt; do \
+	  diff -u --label "$$f (committed)" --label "$$f (compiled)" "$$f" "$$tmp/$$f" || rc=1; \
+	done; \
+	if [ $$rc -eq 0 ]; then echo "requirements*.txt match the .in files"; \
+	else echo "requirements*.txt drift from the .in files (see the diff); re-lock and commit."; fi; \
+	exit $$rc
 
 ui-test: ## G10 web UI tests (Playwright + axe) inside the image: real ffmpeg, no local installs
 	docker build -t media-refinery:ci .
