@@ -52,7 +52,7 @@ jobs:
           enable-cache: false
       # Ignored: CVE-2026-137940 (pillow <= 13.0.0, crash in ImageMath integer
       # division/modulo). No fixed release yet and we do not use ImageMath.
-      # Remove the flag once a fixed pillow is locked.
+      # Remove the flag once a fixed pillow is locked; expires 2027-01-31.
       - name: pip-audit
         run: >-
           uvx --from pip-audit==2.10.1 pip-audit
