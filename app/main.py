@@ -25,6 +25,14 @@ from app.ui.routes import router as ui_router
 
 logger = logging.getLogger("uvicorn")
 LOG_FILE_NAME = "rotation.log"
+LOG_HANDLER_NAME = "media-refinery"
+
+
+def remove_log_handlers() -> None:
+    """Detach and close what configure_logging() added."""
+    for handler in [h for h in logger.handlers if h.get_name() == LOG_HANDLER_NAME]:
+        logger.removeHandler(handler)
+        handler.close()
 
 
 def configure_logging() -> None:
@@ -37,10 +45,12 @@ def configure_logging() -> None:
     log_file = str((log_dir / LOG_FILE_NAME).resolve())
     if any(getattr(h, "baseFilename", None) == log_file for h in logger.handlers):
         return
+    remove_log_handlers()  # LOG_DIR changed: replace the old pair, don't stack another
     formatter = logging.Formatter("%(asctime)s %(levelname)s %(name)s %(message)s")
     file_handler = RotatingFileHandler(log_file, maxBytes=5_000_000, backupCount=3)
     stdout_handler = logging.StreamHandler(sys.stdout)
     for handler in (stdout_handler, file_handler):
+        handler.set_name(LOG_HANDLER_NAME)
         handler.setFormatter(formatter)
         logger.addHandler(handler)
     logger.setLevel(logging.INFO)

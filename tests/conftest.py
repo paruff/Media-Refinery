@@ -2,6 +2,7 @@ import asyncio
 import json
 import os
 import subprocess
+import sys
 import tempfile
 
 import pytest
@@ -147,6 +148,14 @@ def pytest_collection_modifyitems(config, items):
     for item in items:
         if "integration" in str(item.fspath):
             item.add_marker(skip)
+
+
+@pytest.fixture(autouse=True)
+def _remove_log_handlers():
+    """configure_logging() attaches to the global "uvicorn" logger; drop that after each test."""
+    yield
+    if main := sys.modules.get("app.main"):
+        main.remove_log_handlers()
 
 
 @pytest.fixture(autouse=True)

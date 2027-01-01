@@ -75,6 +75,10 @@ async def test_mp3_and_mkv_reach_validated_after_approval(env):
         cfg.music_root / "The Artist" / "The Album (2020)" / "01 - Song.mp3"
     ).is_file()
     assert (cfg.movies_root / "Test Movie (2020)" / "Test Movie (2020).mkv").is_file()
+    stray = [
+        p for p in cfg.input_dir.parent.rglob("*") if p.suffix in (".lock", ".tmp")
+    ]
+    assert not stray, "publish and archive leave no lock or temp files (#108)"
     archived = {
         p.name: p.read_bytes() for p in cfg.archive_dir.rglob("*") if p.is_file()
     }
