@@ -1,6 +1,7 @@
 # Beta trial: real music library (B7, #150)
 
-Run with `scripts/beta_trial.sh <library-copy>` (Docker only; the library is a copy, outputs go to a scratch dir).
+Run with `scripts/beta_trial.sh <library-copy> [image] [type]` (Docker only; the library is a copy, outputs go to a
+scratch dir). `type` is `music` (default), `audiobook`, `movie`, `series` or `ebook`.
 Settings: `ENABLED_TYPES=["music"]`, no `ACOUSTID_API_KEY` (embedded tags only), image built from this branch's parent.
 
 ## Input
