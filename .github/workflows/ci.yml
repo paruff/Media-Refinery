@@ -247,6 +247,9 @@ jobs:
           context: .
           platforms: linux/amd64,linux/arm64
           push: true
+          # #107: same attestations as release images (release.yml)
+          provenance: mode=max
+          sbom: true
           tags: ${{ env.IMAGE }}:canary
           # own scope so canary and release builds do not evict each other's (or the PR) cache
           cache-from: type=gha,scope=canary
