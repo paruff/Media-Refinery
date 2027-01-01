@@ -60,10 +60,10 @@ repos:
         args: ["--config-file=mypy.ini"]
         files: ^app/
         additional_dependencies:
-          - "pydantic==2.14.3"
-          - "pydantic-settings==2.16.2"
-          - "sqlalchemy[mypy]==2.1.8"
-          - "fastapi==0.162.0"
+          - "pydantic==2.14.4"
+          - "pydantic-settings==2.16.4"
+          - "sqlalchemy[mypy]==2.1.10"
+          - "fastapi==0.168.4"
           - "watchdog==7.1.0"
           - "types-PyYAML==6.0.12.20261103"
 
