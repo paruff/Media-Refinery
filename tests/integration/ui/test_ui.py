@@ -131,3 +131,44 @@ def test_reject_asks_for_confirmation_in_a_styled_dialog(live, page):
     page.get_by_role("row", name="a.mp3").get_by_role("button", name="Reject").click()
     page.get_by_role("dialog").get_by_role("button", name="Reject").click()
     expect(page.get_by_role("row", name="a.mp3")).to_have_count(0)
+
+
+def test_queue_auto_refresh_can_be_paused_and_resumed(live, page):
+    base = live(_seed)
+    polls = []
+    page.on("request", lambda r: "/ui/queue/rows" in r.url and polls.append(r.url))
+    page.goto(f"{base}/ui/queue")
+    page.get_by_role("button", name="Pause auto-refresh").click()
+    page.wait_for_timeout(6_000)  # the queue polls every 5s
+    assert polls == []
+
+    page.reload()  # the choice survives a reload
+    resume = page.get_by_role("button", name="Resume auto-refresh")
+    expect(resume).to_be_visible()
+    page.wait_for_timeout(6_000)
+    assert polls == []
+
+    with page.expect_request("**/ui/queue/rows*", timeout=10_000):
+        resume.click()
+    expect(page.get_by_role("button", name="Pause auto-refresh")).to_be_visible()
+
+
+def test_jk_shortcuts_can_be_turned_off(live, page):
+    base = live(_seed)
+    page.goto(f"{base}/ui/review")
+    first_row = page.get_by_role("checkbox", name="Select a.mp3")
+    toggle = page.get_by_role("checkbox", name="j/k shortcuts")
+    page.keyboard.press("j")
+    expect(first_row).to_be_focused()
+
+    toggle.uncheck()
+    page.reload()  # the choice survives a reload
+    expect(toggle).not_to_be_checked()
+    for key in ("j", "k"):
+        page.keyboard.press(key)
+        expect(first_row).not_to_be_focused()
+
+    toggle.check()
+    page.get_by_role("heading", name="Review").click()  # leave the toggle
+    page.keyboard.press("j")
+    expect(first_row).to_be_focused()
