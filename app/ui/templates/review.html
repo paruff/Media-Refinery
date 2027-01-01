@@ -2,7 +2,8 @@
 {% block title %}Review{% endblock %}
 {% block body %}
 <h1>Review</h1>
-<p class="muted">Keys: <span class="kbd">j</span>/<span class="kbd">k</span> move, <span class="kbd">a</span> approve, <span class="kbd">r</span> reject.</p>
+<p class="muted">Keys: <span class="kbd">j</span>/<span class="kbd">k</span> move, <span class="kbd">a</span> approve, <span class="kbd">r</span> reject.
+  <label><input type="checkbox" id="jk-toggle" checked> j/k shortcuts</label></p>
 <form id="review" hx-target="#review-body" hx-swap="innerHTML">
 <table>
   <caption class="sr">Plans waiting for approval</caption>

@@ -3,7 +3,8 @@
 import httpx
 import pytest
 import pytest_asyncio
-from sqlalchemy import select
+from sqlalchemy import event, select
+from sqlalchemy.engine import Engine
 
 from app.core.config import settings
 from app.core.database import get_async_session
@@ -106,6 +107,31 @@ async def test_post_without_hx_request_is_415(client):
 async def test_unauthenticated_post_never_reaches_the_handler(client):
     r = await client.post("/ui/items/x/approve", headers=HX)
     assert r.status_code == 401 and r.headers["hx-redirect"] == "/ui/login"
+
+
+async def test_pages_check_a_bearer_header_the_same_way_the_api_does(client):
+    ok = await client.get("/ui/queue", headers={"Authorization": f"Bearer {TOKEN}"})
+    assert ok.status_code == 200
+    bad = await client.get("/ui/queue", headers={"Authorization": "Bearer nope"})
+    assert bad.status_code == 303
+
+
+async def test_item_page_reads_the_item_row_once(client):
+    cookies = await _login(client)
+    await _seed("a.mp3", FileState.planned)
+    statements = []
+
+    def record(conn, cursor, statement, *args):
+        statements.append(statement)
+
+    event.listen(Engine, "before_cursor_execute", record)
+    try:
+        r = await client.get("/ui/items/a.mp3", cookies=cookies)
+    finally:
+        event.remove(Engine, "before_cursor_execute", record)
+    assert r.status_code == 200
+    assert sum("FROM media_items" in s for s in statements) == 1
+    assert (await client.get("/ui/items/nope", cookies=cookies)).status_code == 404
 
 
 # ---- headers / CSP (#92) --------------------------------------------------

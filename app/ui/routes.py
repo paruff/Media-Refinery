@@ -7,6 +7,7 @@ from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, Form, Header, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -30,12 +31,15 @@ HERE = Path(__file__).parent
 templates = Jinja2Templates(directory=HERE / "templates")
 PARKED = (FileState.quarantined, FileState.error)
 Session = Annotated[AsyncSession, Depends(get_async_session)]
+Bearer = Annotated[
+    HTTPAuthorizationCredentials | None, Depends(HTTPBearer(auto_error=False))
+]
 
 
-def ui_auth(request: Request) -> None:
+def ui_auth(request: Request, creds: Bearer) -> None:
     """Same R-API-1 check as the API, but an unauthenticated browser gets the login page."""
     try:
-        require_token(request, None)
+        require_token(request, creds)
     except HTTPException as e:
         if request.headers.get("hx-request") == "true":
             # htmx would follow a 303 and swap the login page into the table body
@@ -188,6 +192,8 @@ async def review(request: Request, session: Session):
 
 @secured.get("/items/{item_id}", response_class=HTMLResponse)
 async def item(request: Request, item_id: str, session: Session):
+    # The ORM row adds container and codecs, which the API schema leaves out. Holding it
+    # lets get_item reuse it from the session, so the item is read once.
     row = await session.get(MediaItem, item_id)
     detail = await get_item(item_id, session)  # 404s like the API
     return templates.TemplateResponse(
