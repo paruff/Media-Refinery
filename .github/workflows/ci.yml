@@ -76,7 +76,7 @@ jobs:
           cache-dependency-glob: "requirements*.txt"
       # Keeps the committed pins: new releases upstream do not turn this red.
       - name: Requirements locks match the .in files
-        run: echo tabulate >> requirements.in && make deps-check # TEMPORARY drift demo
+        run: make deps-check
       - name: System tools (ffmpeg, chromaprint, flac, calibre, epubcheck)
         run: |
           sudo apt-get update
