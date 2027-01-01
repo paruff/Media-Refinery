@@ -5,6 +5,7 @@
   --on-surface: #1B1F24; --on-surface-muted: #4E5662; --border: #D5D9E0;
   --success: #1E7A46; --warning: #8A5A00; --error: #B42318; --on-status: #FFFFFF;
   --music: #6B3FA0; --audiobook: #8A4B12; --video: #1F5FAD; --ebook: #0F6E6E;
+  --highlight: #FFF3CC;
   --xs: 4px; --sm: 8px; --md: 16px; --lg: 24px; --xl: 40px; --sidebar: 224px;
   --r-sm: 4px; --r-md: 6px;
   --font: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -57,7 +58,7 @@ input:focus, select:focus { outline: 2px solid var(--primary); outline-offset: 0
 .diff { display: grid; grid-template-columns: 1fr 1fr; gap: var(--md); }
 .diff > div { background: var(--surface-sunken); border-radius: var(--r-md); padding: var(--md); min-width: 0; }
 .diff h3, .diff h4 { margin: 0 0 var(--xs); font: 600 12px/1.2 var(--font); letter-spacing: .02em; color: var(--on-surface-muted); }
-.changed { background: #FFF3CC; padding: 0 var(--xs); border-radius: var(--r-sm); }
+.changed { background: var(--highlight); padding: 0 var(--xs); border-radius: var(--r-sm); }
 .checks { list-style: none; padding: 0; margin: 0; }
 .checks li { padding: var(--xs) 0; }
 .bar { position: sticky; bottom: 0; display: flex; gap: var(--sm); align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--sm) var(--md); margin-top: var(--md); box-shadow: 0 -2px 8px rgba(0,0,0,.12); }

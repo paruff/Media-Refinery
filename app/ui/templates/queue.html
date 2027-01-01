@@ -10,10 +10,11 @@
     <select name="type"><option value="">All</option>
       {% for t in types %}<option value="{{ t }}" {{ "selected" if t == type }}>{{ t }}</option>{% endfor %}</select></label>
   <button class="btn" type="submit">Filter</button>
+  <button class="btn" type="button" id="refresh-toggle">Pause auto-refresh</button>
 </form>
 <table>
   <caption class="sr">Pipeline queue</caption>
   <thead><tr><th scope="col">File</th><th scope="col">Type</th><th scope="col">State</th><th scope="col">Updated</th></tr></thead>
-  <tbody hx-get="/ui/queue/rows?{{ qs }}" hx-trigger="every 5s" hx-swap="innerHTML">{% include "_queue_rows.html" %}</tbody>
+  <tbody id="queue-rows" hx-get="/ui/queue/rows?{{ qs }}" hx-trigger="every 5s" hx-swap="innerHTML">{% include "_queue_rows.html" %}</tbody>
 </table>
 {% endblock %}

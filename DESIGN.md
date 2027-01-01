@@ -21,6 +21,7 @@ colors:
   audiobook: "#8A4B12"
   video: "#1F5FAD"
   ebook: "#0F6E6E"
+  highlight: "#FFF3CC"
 typography:
   headline-lg:
     fontFamily: Inter
@@ -113,6 +114,10 @@ components:
     typography: "{typography.mono-md}"
     rounded: "{rounded.md}"
     padding: 16px
+  diff-changed:
+    backgroundColor: "{colors.highlight}"
+    textColor: "{colors.on-surface}"
+    rounded: "{rounded.sm}"
   input-field:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.on-surface}"
@@ -186,6 +191,7 @@ media-type hues used only as small signals (chips, row edges), never as large fi
   Error red (#B42318) failed/quarantined. All meet 4.5:1 against white.
 - **Media types:** Music violet (#6B3FA0), Audiobook umber (#8A4B12), Video blue
   (#1F5FAD), Ebook teal (#0F6E6E) — only as a 3px left row edge or chip.
+- **Highlight (#FFF3CC):** pale amber tint behind a changed value in a diff.
 
 ## Typography
 
@@ -247,3 +253,4 @@ chips. No mixed radii within one component.
 - Don't use large coloured fills or gradients; status hues stay small.
 - Don't hide destructive actions behind hover-only controls.
 - Don't auto-refresh a list the user is selecting in; show a "new items" notice instead.
+- Do let the user pause an auto-refreshing list, and turn off the j/k shortcuts.
