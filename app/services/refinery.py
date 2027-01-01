@@ -218,7 +218,7 @@ class Refinery:
                 .where(MediaItem.state.in_(PUBLISHED_STATES))
             )
             published = [(i, p) for i, p in result.all() if _under(path, p.target_path)]
-            report = []
+            report: list[dict] = []
             for item, plan in published:
                 record = (
                     (
