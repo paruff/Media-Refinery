@@ -65,16 +65,33 @@ def unsupported_audio(stream: dict) -> str:
 
 
 async def album_pending(o, session, item, unit) -> bool:
-    """Album-as-unit: hold until every sibling in the same folder has been classified."""
+    """Album-as-unit: hold until every sibling in the same folder has been classified.
+
+    A file of a disabled type stays `scanned` for good, so it is not waited for (#244).
+    """
     folder = unit(o, str(item.source_path))
     rows = await session.execute(
-        select(MediaItem.source_path).where(
+        select(MediaItem.source_path, MediaItem.state, MediaItem.media_type).where(
             MediaItem.state.in_(
                 (FileState.pending, FileState.scanning, FileState.scanned)
             )
         )
     )
-    return any(unit(o, p) == folder for (p,) in rows)
+    return any(
+        unit(o, path) == folder and not _parked(o, state, media_type)
+        for path, state, media_type in rows
+    )
+
+
+def _parked(o, state: FileState, media_type: MediaType) -> bool:
+    """Classified as a disabled type, so it will not move again."""
+    enabled = o.cfg.enabled_types
+    if state != FileState.scanned or media_type == MediaType.unknown:
+        return False
+    # `music` is saved before the audiobook rule has run: it may still become a book
+    if media_type == MediaType.music and "audiobook" in enabled:
+        return False
+    return media_type.value not in enabled
 
 
 class MusicStrategy(MediaStrategy):
