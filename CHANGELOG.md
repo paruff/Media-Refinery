@@ -3,6 +3,7 @@
 All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
+- Music Assistant rescan confirmed by hand against a real 2.10.4 server (#203)
 - Image and subtitle-only files are quarantined as `no_media` at scan and left where they are, instead of being planned as movies; log handlers no longer stack (#108)
 - Web UI: the Queue can be paused, the `j`/`k` shortcuts can be switched off, and UI pages accept a bearer header and reject a wrong one (#103)
 - Media server notifications: URLs are trimmed and validated (a bad one turns that server off with a warning), missing `ABS_LIBRARY_ID` or `PLEX_SECTIONS` warns, rescans run concurrently, and Jellyfin uses the `MediaBrowser` authorization header (#104)
