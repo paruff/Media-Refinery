@@ -74,6 +74,9 @@ jobs:
           python-version: ${{ env.PYTHON_VERSION }}
           enable-cache: true
           cache-dependency-glob: "requirements*.txt"
+      # Keeps the committed pins: new releases upstream do not turn this red.
+      - name: Requirements locks match the .in files
+        run: make deps-check
       - name: System tools (ffmpeg, chromaprint, flac, calibre, epubcheck)
         run: |
           sudo apt-get update
@@ -244,6 +247,9 @@ jobs:
           context: .
           platforms: linux/amd64,linux/arm64
           push: true
+          # #107: same attestations as release images (release.yml)
+          provenance: mode=max
+          sbom: true
           tags: ${{ env.IMAGE }}:canary
           # own scope so canary and release builds do not evict each other's (or the PR) cache
           cache-from: type=gha,scope=canary
