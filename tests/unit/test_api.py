@@ -180,6 +180,24 @@ async def test_non_localhost_requires_token(client, monkeypatch, method, path):
     assert (await send({"Authorization": "Bearer s3cret"})).status_code != 401
 
 
+@pytest.mark.parametrize("path", [p for m, p in SECURED if m == "POST"])
+async def test_auth_is_checked_before_content_type(client, monkeypatch, path):
+    """R-API-1: without the token it is 401, never 415, on every mutating route."""
+    monkeypatch.setattr(settings, "API_HOST", "0.0.0.0")  # noqa: S104
+    monkeypatch.setattr(settings, "API_TOKEN", "s3cret")
+    await _seed(name="x")
+
+    async def post(auth):
+        headers = {"Content-Type": "text/plain", **auth}
+        return (await client.post(path, content=b"", headers=headers)).status_code
+
+    assert await post({}) == 401
+    assert await post({"Authorization": "Bearer wrong"}) == 401
+    assert await post({"Authorization": "Bearer s3cret"}) == 415
+    async with app.state.factory() as s:
+        assert (await s.get(MediaItem, "x")).state == FileState.planned
+
+
 async def test_non_localhost_without_configured_token_fails_closed(client, monkeypatch):
     monkeypatch.setattr(settings, "API_HOST", "0.0.0.0")  # noqa: S104
     r = await client.get("/api/v1/items", headers={"Authorization": "Bearer "})
