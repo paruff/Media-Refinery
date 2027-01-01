@@ -3,6 +3,11 @@
 All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
+- Image and subtitle-only files are quarantined as `no_media` at scan and left where they are, instead of being planned as movies; log handlers no longer stack (#108)
+- Web UI: the Queue can be paused, the `j`/`k` shortcuts can be switched off, and UI pages accept a bearer header and reject a wrong one (#103)
+- Media server notifications: URLs are trimmed and validated (a bad one turns that server off with a warning), missing `ABS_LIBRARY_ID` or `PLEX_SECTIONS` warns, rescans run concurrently, and Jellyfin uses the `MediaBrowser` authorization header (#104)
+- A failed video tool run logs only the last 2,000 characters of its stderr (#96)
+- CI: a test fails when the mypy hook pins drift from `requirements.txt`, and the canary image asks for provenance and an SBOM (#107)
 - `scripts/beta_trial.sh` takes a media type as a third argument (default `music`), so each type can be trialled on a real library (#198); CI runs it on a generated movie fixture
 - Release cleanup (v0.3.0): re-planning an item that already has a plan refreshes its draft instead of quarantining it as `plan_conflict`, and only the target-path UNIQUE violation is treated as a conflict (#189); a malformed `PLEX_SECTIONS` or `NOTIFY_PATH_MAP` is ignored with a warning instead of aborting startup; removed the stale Go-era `.github/copilot-instructions.md` (gitleaks false positive) and the tracked `sample_media/`; Python 3.14 recorded as the target
 - TV promoted to beta (P4, #155): `series` joins the default `ENABLED_TYPES`; generated TV corpus with a fake TVDB (`S01E01`, `1x01`, dated, anime, missing season, specials, multi-episode, ambiguous show, hostile episode title) and a series crash sweep; held-for-review episodes are never published unapproved; plan fails with the ffprobe error instead of falling back to the unchecked generic path; the added stereo AAC downmix uses the default (else first) audio track and is not added when a stereo AAC exists; tests for TVDB wrong-show ambiguity, persistent 401 and key-not-in-logs; #98 minors done
