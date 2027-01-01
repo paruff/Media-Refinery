@@ -151,12 +151,17 @@ deps-lock: ## re-lock all requirements*.txt (hash-verified)
 	uv pip compile requirements-hooks.in $(LOCK_FLAGS) -o requirements-hooks.txt
 
 # Compiles a scratch copy (left in the system temp folder); the working tree is not changed.
+# Compares pins, hashes and the "-r <file>.in" markers. Other "# via" comments are ignored,
+# because Dependabot and uv write them differently.
 deps-check: ## fail if requirements*.txt drift from the .in files (keeps pins)
 	@tmp=$$(mktemp -d) || exit 1; \
 	cp requirements*.in requirements*.txt "$$tmp"/ || exit 1; \
 	$(MAKE) --no-print-directory -C "$$tmp" -f "$(CURDIR)/Makefile" deps-lock UPGRADE= >/dev/null || exit 1; \
+	content() { sed -n -e '/^ *#/!p' -e 's/^ *#\( via\)\{0,1\} *-r /# via -r /p' "$$1"; }; \
 	rc=0; for f in requirements*.txt; do \
-	  diff -u --label "$$f (committed)" --label "$$f (compiled)" "$$f" "$$tmp/$$f" || rc=1; \
+	  content "$$f" > "$$tmp/$$f.committed"; \
+	  content "$$tmp/$$f" > "$$tmp/$$f.compiled"; \
+	  diff -u --label "$$f (committed)" --label "$$f (compiled)" "$$tmp/$$f.committed" "$$tmp/$$f.compiled" || rc=1; \
 	done; \
 	if [ $$rc -eq 0 ]; then echo "requirements*.txt match the .in files"; \
 	else echo "requirements*.txt drift from the .in files (see the diff); re-lock and commit."; fi; \
