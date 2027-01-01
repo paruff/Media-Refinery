@@ -71,8 +71,16 @@ async def main() -> int:
     n = Notifier(cfg)
     failed = await n.published("music", Path("/data/music/A/B/01.flac"))
     failed += await n.published("audiobook", Path("/audiobooks/A/B.m4b"))
+    await n.aclose()
     print("failed servers:", failed or "none")
-    return 1 if failed else 0
+    # the key must be what lets the call in, or the success above proves nothing
+    wrong = Notifier(
+        SimpleNamespace(**{**vars(cfg), "JELLYFIN_API_KEY": "wrong", "ABS_URL": ""})
+    )
+    rejected = await wrong.published("music", Path("/data/music/A/B/01.flac"))
+    await wrong.aclose()
+    print("wrong Jellyfin key rejected:", rejected == ["jellyfin"])
+    return 1 if failed or rejected != ["jellyfin"] else 0
 
 
 if __name__ == "__main__":

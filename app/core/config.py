@@ -2,8 +2,15 @@ import json
 import logging
 from pathlib import Path
 from typing import Annotated
+from urllib.parse import urlsplit
 
-from pydantic import AliasChoices, BeforeValidator, Field
+from pydantic import (
+    AfterValidator,
+    AliasChoices,
+    BeforeValidator,
+    Field,
+    ValidationInfo,
+)
 from pydantic_settings import BaseSettings, NoDecode
 
 _ROOT = Path(__file__).parent.parent.parent
@@ -25,6 +32,32 @@ def _lenient_map(v: object) -> object:
 
 
 LenientMap = Annotated[dict[str, str], NoDecode, BeforeValidator(_lenient_map)]
+
+
+def _server_url(value: str, info: ValidationInfo) -> str:
+    """http(s) with a host, no trailing slash; a bad value turns that optional server off."""
+    url = value.strip().rstrip("/")
+    if not url:
+        return ""
+    try:
+        parts = urlsplit(url)
+        _ = parts.port  # raises ValueError unless numeric and in range
+        valid = (
+            parts.scheme in ("http", "https")
+            and bool(parts.hostname)
+            and not parts.query
+            and not parts.fragment
+        )
+    except ValueError:
+        valid = False
+    if not valid:
+        # never the value itself: a URL may embed credentials (R-SAFE-6)
+        _log.warning("ignoring %s: not a plain http(s) URL", info.field_name)
+        return ""
+    return url
+
+
+ServerURL = Annotated[str, AfterValidator(_server_url)]
 
 
 class Settings(BaseSettings):
@@ -71,15 +104,15 @@ class Settings(BaseSettings):
     )
 
     # R-NOTIFY: each server is optional; empty URL = off. Secrets via env only.
-    PLEX_URL: str = ""
+    PLEX_URL: ServerURL = ""
     PLEX_TOKEN: str = ""
     PLEX_SECTIONS: LenientMap = {}  # media type -> Plex section id
-    JELLYFIN_URL: str = ""
+    JELLYFIN_URL: ServerURL = ""
     JELLYFIN_API_KEY: str = ""
-    ABS_URL: str = ""
+    ABS_URL: ServerURL = ""
     ABS_TOKEN: str = ""
     ABS_LIBRARY_ID: str = ""
-    MUSIC_ASSISTANT_URL: str = ""
+    MUSIC_ASSISTANT_URL: ServerURL = ""
     MUSIC_ASSISTANT_TOKEN: str = ""
     # container path prefix -> the path the media server sees, e.g. {"/output/Music": "/data/music"}
     NOTIFY_PATH_MAP: LenientMap = {}
