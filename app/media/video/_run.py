@@ -5,6 +5,8 @@ import subprocess
 from pathlib import Path
 
 DEFAULT_TIMEOUT = 6 * 3600
+# the ERROR line keeps the end of stderr, where ffmpeg puts the cause; the result keeps all of it
+LOG_STDERR_TAIL = 2000
 logger = logging.getLogger(__name__)
 
 
@@ -24,7 +26,8 @@ def run(
             raise
         return None
     if result.returncode != 0:
-        logger.error("%s exited %s: %s", args[0], result.returncode, result.stderr)
+        tail = str(result.stderr)[-LOG_STDERR_TAIL:]
+        logger.error("%s exited %s: %s", args[0], result.returncode, tail)
         if check:
             raise subprocess.CalledProcessError(
                 result.returncode, args, output=result.stdout, stderr=result.stderr

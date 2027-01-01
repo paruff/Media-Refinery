@@ -18,6 +18,8 @@ from app.core.redact import http_error_summary
 log = logging.getLogger("notify")
 
 QUIET_SECONDS = 10.0  # publishes closer together than this share one rescan
+MAX_CONCURRENT = 8  # a large backlog must not flood a home server
+SCANNED_TYPES = ("movie", "series", "music")  # what Plex and Jellyfin take
 
 
 def map_path(path: str, mapping: dict[str, str]) -> str:
@@ -40,36 +42,47 @@ class Notifier:
         self.client = client or httpx.AsyncClient(timeout=10)
         self.quiet = quiet
         self._pending: dict[str, set[Path]] = {}  # media type -> published files
-        self._timer: asyncio.Task | None = None
-        self._sending = False  # a flush is mid-request: its timer must not be cancelled
+        self._timer: asyncio.Task | None = None  # only ever a still-sleeping timer
+        self._senders: set[asyncio.Task] = set()  # timers that are now sending
+        self._flushing = asyncio.Lock()  # one flush at a time, so close can wait
+        self._requests = asyncio.Semaphore(MAX_CONCURRENT)
 
     # ---- coalescing ---------------------------------------------------------
     def schedule(self, media_type: str, dest: Path) -> None:
         """Remember a published file; the rescans go out once publishing has been quiet."""
         self._pending.setdefault(str(media_type), set()).add(dest)
-        if self._timer is not None and not self._sending:
+        if self._timer is not None:
             self._timer.cancel()
         self._timer = asyncio.get_running_loop().create_task(self._after_quiet())
 
     async def _after_quiet(self) -> None:
         await asyncio.sleep(self.quiet)
+        # from here on this task is sending: nothing may cancel it
+        task, self._timer = asyncio.current_task(), None
+        if task:  # keep a reference: the event loop holds tasks only weakly
+            self._senders.add(task)
+            task.add_done_callback(self._senders.discard)
         await self.flush()
 
     async def flush(self) -> list[str]:
-        """Send everything pending now; return the names of servers that failed."""
-        if self._timer is not None and self._timer is not asyncio.current_task():
-            self._timer.cancel()
+        """Send everything pending now; return the names of servers that failed.
+        Also waits for a rescan that is already in flight."""
+        timer, self._timer = self._timer, None
+        if timer is not None:
+            timer.cancel()
             with contextlib.suppress(asyncio.CancelledError):
-                await self._timer
-        pending, self._pending = self._pending, {}
-        failed: list[str] = []
-        self._sending = True
-        try:
-            for media_type, dests in pending.items():
-                failed += await self.published_batch(media_type, dests)
-        finally:
-            self._sending = False
-        return failed
+                await timer
+        async with self._flushing:
+            pending, self._pending = self._pending, {}
+            results = await asyncio.gather(
+                *(self.published_batch(mt, dests) for mt, dests in pending.items())
+            )
+        return [server for failed in results for server in failed]
+
+    async def aclose(self) -> None:
+        """Send what is still queued, then close the HTTP client."""
+        await self.flush()
+        await self.client.aclose()
 
     # ---- sending ------------------------------------------------------------
     async def published(self, media_type: str, dest: Path) -> list[str]:
@@ -84,6 +97,10 @@ class Notifier:
         mapping = getattr(c, "NOTIFY_PATH_MAP", None) or {}
         folders = sorted({map_path(str(d.parent), mapping) for d in dests})
         calls = []  # (server, folder, request kwargs)
+        if folders and c.PLEX_URL and not c.PLEX_SECTIONS and mt in SCANNED_TYPES:
+            log.warning(
+                "plex rescan skipped: PLEX_URL is set but PLEX_SECTIONS is empty"
+            )
         for folder in folders:
             if c.PLEX_URL and mt in c.PLEX_SECTIONS:
                 calls.append(
@@ -98,7 +115,7 @@ class Notifier:
                         },
                     )
                 )
-            if c.JELLYFIN_URL and mt in ("movie", "series", "music"):
+            if c.JELLYFIN_URL and mt in SCANNED_TYPES:
                 calls.append(
                     (
                         "jellyfin",
@@ -109,11 +126,18 @@ class Notifier:
                             "json": {
                                 "Updates": [{"Path": folder, "UpdateType": "Created"}]
                             },
-                            "headers": {"X-Emby-Token": c.JELLYFIN_API_KEY},
+                            "headers": {
+                                "Authorization": f'MediaBrowser Token="{c.JELLYFIN_API_KEY}"'
+                            },
                         },
                     )
                 )
-        if folders and c.ABS_URL and c.ABS_LIBRARY_ID and mt == "audiobook":
+        abs_due = bool(folders) and bool(c.ABS_URL) and mt == "audiobook"
+        if abs_due and not c.ABS_LIBRARY_ID:
+            log.warning(
+                "audiobookshelf rescan skipped: ABS_URL is set but ABS_LIBRARY_ID is empty"
+            )
+        elif abs_due:
             calls.append(
                 (
                     "audiobookshelf",
@@ -140,14 +164,17 @@ class Notifier:
                     },
                 )
             )
-        failed: list[str] = []
-        for server, folder, req in calls:
+        results = await asyncio.gather(*(self._send(*call) for call in calls))
+        return list(dict.fromkeys(server for server in results if server))
+
+    async def _send(self, server: str, folder: str, req: dict) -> str | None:
+        """One rescan request; the server's name if it failed."""
+        async with self._requests:
             try:
                 (await self.client.request(**req)).raise_for_status()
             except Exception as e:  # any failure is only a warning
                 log.warning(
                     "%s rescan failed for %s: %s", server, folder, http_error_summary(e)
                 )
-                if server not in failed:
-                    failed.append(server)
-        return failed
+                return server
+        return None
