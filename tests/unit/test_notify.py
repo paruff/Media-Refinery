@@ -44,11 +44,12 @@ async def test_movie_hits_plex_and_jellyfin_exactly():
         "/m/Dune (2021)",
     )
     assert plex.headers["X-Plex-Token"] == "pt"
-    assert (jf.method, jf.url.path, jf.headers["X-Emby-Token"]) == (
+    assert (jf.method, jf.url.path, jf.headers["Authorization"]) == (
         "POST",
         "/Library/Media/Updated",
-        "jk",
+        'MediaBrowser Token="jk"',
     )
+    assert "X-Emby-Token" not in jf.headers
     assert (
         jf.content == b'{"Updates":[{"Path":"/m/Dune (2021)","UpdateType":"Created"}]}'
     )
