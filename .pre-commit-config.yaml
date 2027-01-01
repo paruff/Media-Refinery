@@ -64,7 +64,7 @@ repos:
           - "pydantic-settings==2.16.4"
           - "sqlalchemy[mypy]==2.1.10"
           - "fastapi==0.168.4"
-          - "watchdog==7.1.1"
+          - "watchdog==7.1.0"
           - "types-PyYAML==6.0.12.20261223"
 
   # ---- python: security ---------------------------------------------------
