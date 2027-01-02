@@ -22,8 +22,12 @@ def _is_audio_only(data):
     return has_audio and not has_video
 
 
+# ffmpeg's text-art decoders: a notes file (.txt, .nfo) or .bin drawn as video
+TEXT_CODECS = {"ansi", "bintext", "xbin", "idf"}
+
+
 def _has_media(data, path):
-    """True when there is audio, or video that is neither cover art nor a still image."""
+    """True when there is audio, or video that is not cover art, a still or rendered text."""
     fmt = data.get("format", {}).get("format_name") or ""
     # ffprobe reports pictures as "video" in an image demuxer; raw MJPEG video does too
     still = fmt in ("image2", "gif") or (
@@ -34,6 +38,7 @@ def _has_media(data, path):
         or (
             s.get("codec_type") == "video"
             and not still
+            and s.get("codec_name") not in TEXT_CODECS
             and not s.get("disposition", {}).get("attached_pic")
         )
         for s in data.get("streams", [])
@@ -92,9 +97,9 @@ class ScannerService:
                 data = json.loads(stdout.decode())
                 self._parse_and_update(item, data)
                 if not _has_media(data, path):
-                    # pictures and subtitles: nothing to convert. State only, file stays put
+                    # pictures, subtitles and text: nothing to convert. State only, file stays put
                     item.state = FileState.quarantined
-                    item.error_log = "no_media: image or subtitle-only file"
+                    item.error_log = "no_media: image, subtitle or text file"
                     await session.commit()
                     return
 

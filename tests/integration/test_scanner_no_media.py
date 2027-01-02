@@ -50,6 +50,25 @@ async def test_subtitle_and_image_files_are_quarantined_in_place(env, name):
     assert source.read_bytes() == original, "R-SAFE-1: the original is not touched"
 
 
+@pytest.mark.parametrize("name", ["NOTES.txt", "film.nfo", "dump.bin"])
+async def test_text_files_ffmpeg_draws_as_video_are_quarantined(env, name):
+    """ffprobe renders these as ANSI/binary-text video; they must not become a movie (#243)."""
+    cfg, factory = env
+    source = cfg.input_dir / name
+    # these exact bytes also pass the probe ffmpeg uses for .bin
+    source.write_text(
+        "BBC Shakespeare Collection - notes\n"
+        "Disc 1: A Midsummer Night s Dream (1981)\n" * 40
+    )
+    original = source.read_bytes()
+
+    (item,) = await _run(cfg, factory)
+
+    assert item.state == FileState.quarantined
+    assert item.error_log.startswith("no_media")
+    assert source.read_bytes() == original, "R-SAFE-1: the original is not touched"
+
+
 @pytest.mark.parametrize("name", ["cover.mp3", "raw.mjpeg"])
 async def test_media_that_looks_like_a_picture_is_still_processed(env, name):
     cfg, factory = env
